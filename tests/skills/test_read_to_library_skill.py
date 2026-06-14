@@ -40,6 +40,21 @@ def test_skill_description_targets_reading_note_ingestion():
         assert phrase in description
 
 
+def test_skill_requires_library_save_before_replying():
+    text = SKILL_PATH.read_text(encoding="utf-8")
+
+    for phrase in (
+        "write_file",
+        "/tmp/reading_note.md",
+        "save_reading_note.py",
+        "02-知识库/阅读/",
+        "只在聊天框回总结而不落库 = 失败",
+        "给用户回执前",
+        "文件必须已在",
+    ):
+        assert phrase in text
+
+
 @pytest.mark.parametrize(
     ("user_input", "expected"),
     [

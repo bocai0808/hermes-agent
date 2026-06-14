@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 import unicodedata
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 
@@ -132,6 +133,23 @@ def save_reading_note(
     return target.relative_to(lib)
 
 
+def log_agent_invocation(rel_path: Path, *, lib: Path) -> None:
+    hermes_home_value = os.environ.get("HERMES_HOME")
+    hermes_home = Path(hermes_home_value) if hermes_home_value else Path.home() / ".hermes"
+    try:
+        log_dir = hermes_home / "logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        log_line = (
+            f"{timestamp} INFO read-to-library: save_reading_note.py wrote "
+            f"{rel_path.as_posix()} in {lib}\n"
+        )
+        with (log_dir / "agent.log").open("a", encoding="utf-8") as log_file:
+            log_file.write(log_line)
+    except OSError:
+        pass
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Save a reading note into bobo-nexus.")
     parser.add_argument("--title", required=True)
@@ -157,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 1
+    log_agent_invocation(rel_path, lib=args.lib)
     print(rel_path.as_posix())
     return 0
 

@@ -109,7 +109,7 @@ def test_save_draft_writes_daily_draft_and_returns_path(tmp_path):
         work_report_dir=tmp_path,
     )
 
-    expected = tmp_path / "drafts" / "2026-06-14-日报.md"
+    expected = tmp_path / "日报" / "2026-06-14-日报.md"
     assert result == expected
     assert expected.read_text(encoding="utf-8") == "# 工作日报\n\n1. 项目推进\n"
 
@@ -160,7 +160,7 @@ def test_collect_context_includes_fragments_template_and_draft_path(tmp_path):
     )
 
     assert "DAILY_REPORT_STATUS=ready" in context
-    assert "DRAFT_PATH=" in context
+    assert f"DRAFT_PATH={tmp_path / 'reports' / '日报' / '2026-06-14-日报.md'}" in context
     assert "## Fragments" in context
     assert "- 09:05 改了 X，修了 3 个 bug" in context
     assert "## Template" in context
@@ -181,6 +181,21 @@ def test_skill_frontmatter_routes_daily_report_and_cron_workflows():
         "飞书",
     ):
         assert phrase in text
+
+
+def test_work_report_dir_docs_point_at_bobo_nexus_report_root():
+    text = SKILL_PATH.read_text(encoding="utf-8")
+
+    for phrase in (
+        "/Users/bobo/work/bobo-nexus/04-报告",
+        "WORK_REPORT_DIR",
+        "04-报告/日报",
+    ):
+        assert phrase in text
+
+    assert "工作内容不进 bobo-nexus" not in text
+    assert "~/.hermes/work-reports" not in text
+    assert "WORK_REPORT_DIR/drafts" not in text
 
 
 def test_skill_requires_buffer_append_before_ack_and_user_only_delivery():

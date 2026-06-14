@@ -28,15 +28,22 @@ def load_save_reading_note():
     return module
 
 
-def test_skill_description_targets_reading_note_ingestion():
+def test_skill_description_targets_link_document_and_body_ingestion():
     text = SKILL_PATH.read_text(encoding="utf-8")
     match = re.search(r'^description: "?(.*?)"?$', text, re.MULTILINE)
 
     assert match is not None
     description = match.group(1)
-    assert len(description) <= 60
-    assert description.endswith(".")
-    for phrase in ("文章正文", "读书笔记", "bobo-nexus", "阅读区"):
+    for phrase in (
+        "文章/网页/飞书文档",
+        "链接或正文",
+        "读书笔记",
+        "存入 bobo-nexus 知识库阅读区",
+        "读",
+        "沉淀",
+        "存档",
+        "入库",
+    ):
         assert phrase in description
 
 

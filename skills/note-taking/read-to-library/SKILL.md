@@ -28,6 +28,12 @@ metadata:
 
 文件工具不展开环境变量。先用 `terminal` 解析出绝对库根，再把具体绝对路径交给 `read_file`、`write_file`、`search_files` 或 `patch`。
 
+推荐配置：
+
+```dotenv
+BOBO_NEXUS_PATH=/Users/bobo/work/bobo-nexus
+```
+
 ## How to Run
 
 1. 用 `terminal` 解析库根。推荐用 Python 读取 `${HERMES_HOME:-~/.hermes}/.env`，打印 `BOBO_NEXUS_PATH` 或回退路径。

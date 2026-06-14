@@ -88,9 +88,8 @@ def build_note_content(*, source: str, orig_date: str, tags: str, body: str, col
         f"原文日期: {orig_date}",
         f"收录日期: {collected_date}",
         f"标签: {tags}",
-        "",
     ]
-    return "\n".join(header) + body.lstrip("\n")
+    return "\n".join(header) + "\n\n" + body.lstrip("\n")
 
 
 def save_reading_note(

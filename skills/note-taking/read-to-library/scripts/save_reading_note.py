@@ -82,16 +82,6 @@ def tick_inbox_file(inbox_path: Path, *, source: str, title: str, filename: str)
     return changed
 
 
-def build_note_content(*, source: str, orig_date: str, tags: str, body: str, collected_date: str) -> str:
-    header = [
-        f"来源: {source}",
-        f"原文日期: {orig_date}",
-        f"收录日期: {collected_date}",
-        f"标签: {tags}",
-    ]
-    return "\n".join(header) + "\n\n" + body.lstrip("\n")
-
-
 def save_reading_note(
     *,
     title: str,
@@ -109,14 +99,7 @@ def save_reading_note(
     reading_dir.mkdir(parents=True, exist_ok=True)
 
     target = dedup_path(reading_dir / f"{collected}-{slug(title)}.md")
-    content = build_note_content(
-        source=source,
-        orig_date=orig_date,
-        tags=tags,
-        body=body,
-        collected_date=collected,
-    )
-    target.write_text(content, encoding="utf-8")
+    target.write_text(body, encoding="utf-8")
     tick_inbox_file(lib / INBOX_PATH, source=source, title=title, filename=target.name)
     return target.relative_to(lib)
 

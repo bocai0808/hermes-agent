@@ -12,7 +12,7 @@ metadata:
     config:
       - key: daily-report.work_report_dir
         description: 工作日报碎片缓冲和草稿目录；也可用 WORK_REPORT_DIR 覆盖
-        default: "~/.hermes/work-reports"
+        default: "/Users/bobo/work/bobo-nexus/04-报告"
       - key: daily-report.bobo_nexus_path
         description: bobo-nexus 根目录；也可用 BOBO_NEXUS_PATH 覆盖
         default: "/Users/bobo/work/bobo-nexus"
@@ -20,7 +20,7 @@ metadata:
 
 # Daily Report
 
-把用户全天发来的工作碎片追加到本地缓冲，并在 cron 运行时按 `工作日报模板.md` 整理成日报草稿，再通过飞书 cron 投递给用户本人。工作内容不进 bobo-nexus；缓冲和草稿默认在 `${HERMES_HOME:-~/.hermes}/work-reports/`，可用 `WORK_REPORT_DIR` 覆盖。
+把用户全天发来的工作碎片追加到 `WORK_REPORT_DIR` 下的缓冲，并在 cron 运行时按 `工作日报模板.md` 整理成日报草稿，再通过飞书 cron 投递给用户本人。当前 `WORK_REPORT_DIR` 指向 `/Users/bobo/work/bobo-nexus/04-报告`；草稿保存到 `04-报告/日报/`，缓冲保存到 `04-报告/buffer/`。
 
 ## Capture Flow
 
@@ -78,5 +78,5 @@ python3 "$SKILL_DIR/scripts/register_cron.py" --deliver feishu
 
 - 发 `日报: 改了X、修了3个bug` 后，确认 `WORK_REPORT_DIR/buffer/今天.md` 出现该行。
 - 手动运行 `python3 "$SKILL_DIR/scripts/daily_report.py" collect`，确认 ready/empty 分支正确。
-- 草稿生成后确认 `WORK_REPORT_DIR/drafts/今天-日报.md` 存在。
+- 草稿生成后确认 `WORK_REPORT_DIR/日报/今天-日报.md` 存在。
 - 检查 `${HERMES_HOME:-~/.hermes}/logs/agent.log` 中有 `daily-report` 和 `daily_report.py` 记录。

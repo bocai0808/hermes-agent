@@ -9,6 +9,7 @@ from pathlib import Path
 
 
 DEFAULT_NEXUS_PATH = Path("/Users/bobo/work/bobo-nexus")
+REPORT_REL_PATH = Path("04-报告")
 TEMPLATE_REL_PATH = Path("03-模板库") / "工作日报模板.md"
 
 
@@ -40,7 +41,9 @@ def get_work_report_dir(work_report_dir: str | Path | None = None) -> Path:
     raw = os.environ.get("WORK_REPORT_DIR") or _load_env_file_value("WORK_REPORT_DIR")
     if raw:
         return Path(raw).expanduser()
-    return _hermes_home() / "work-reports"
+    raw_nexus = os.environ.get("BOBO_NEXUS_PATH") or _load_env_file_value("BOBO_NEXUS_PATH")
+    nexus = Path(raw_nexus).expanduser() if raw_nexus else DEFAULT_NEXUS_PATH
+    return nexus / REPORT_REL_PATH
 
 
 def get_template_path(template_path: str | Path | None = None) -> Path:
@@ -93,7 +96,7 @@ def buffer_path(date: str | date_type | None = None, work_report_dir: str | Path
 
 
 def draft_path(date: str | date_type | None = None, work_report_dir: str | Path | None = None) -> Path:
-    return get_work_report_dir(work_report_dir) / "drafts" / f"{normalize_date(date)}-日报.md"
+    return get_work_report_dir(work_report_dir) / "日报" / f"{normalize_date(date)}-日报.md"
 
 
 def append_fragment(

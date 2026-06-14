@@ -1,4 +1,5 @@
 import importlib.util
+from datetime import date
 from pathlib import Path
 
 
@@ -95,3 +96,48 @@ def test_tick_inbox_line_leaves_non_matching_line_unchanged():
     )
 
     assert result == line
+
+
+def test_main_smoke_writes_note_ticks_inbox_and_prints_relative_path(tmp_path, capsys):
+    module = load_save_reading_note()
+    lib = tmp_path / "bobo-nexus"
+    inbox = lib / "01-收件箱" / "inbox.md"
+    inbox.parent.mkdir(parents=True)
+    inbox.write_text("- [ ] 待读 https://example.com/post AI 阅读材料\n", encoding="utf-8")
+    body_file = tmp_path / "reading_note.md"
+    body_file.write_text("# 一句话概括\nAI 阅读要进入长期知识库。\n", encoding="utf-8")
+
+    exit_code = module.main(
+        [
+            "--title",
+            "AI 阅读材料",
+            "--source",
+            "https://example.com/post",
+            "--orig-date",
+            "2026-06-01",
+            "--tags",
+            "#阅读,#AI",
+            "--body-file",
+            str(body_file),
+            "--lib",
+            str(lib),
+        ]
+    )
+
+    today = date.today().isoformat()
+    rel_path = Path("02-知识库") / "阅读" / f"{today}-AI-阅读材料.md"
+    target = lib / rel_path
+    assert exit_code == 0
+    assert capsys.readouterr().out == f"{rel_path.as_posix()}\n"
+    assert target.read_text(encoding="utf-8") == (
+        "来源: https://example.com/post\n"
+        "原文日期: 2026-06-01\n"
+        f"收录日期: {today}\n"
+        "标签: #阅读,#AI\n"
+        "\n"
+        "# 一句话概括\n"
+        "AI 阅读要进入长期知识库。\n"
+    )
+    assert inbox.read_text(encoding="utf-8") == (
+        f"- [x] 待读 https://example.com/post AI 阅读材料 → 已沉淀:阅读/{target.name}\n"
+    )

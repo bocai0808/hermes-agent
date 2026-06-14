@@ -63,6 +63,14 @@ def test_slug_truncates_to_roughly_forty_characters():
     assert result == "知" * 40
 
 
+def test_slug_uses_untitled_for_all_punctuation_title():
+    module = load_save_reading_note()
+
+    result = module.slug('！？/\\:*?."<>|')
+
+    assert result == "untitled"
+
+
 def test_dedup_path_returns_numbered_variant_without_overwriting(tmp_path):
     module = load_save_reading_note()
     target = tmp_path / "2026-06-14-AI-阅读.md"
@@ -200,3 +208,27 @@ def test_main_rejects_empty_body_without_writing_note(tmp_path, capsys):
     assert captured.out == ""
     assert "body file is empty" in captured.err
     assert not (lib / "02-知识库" / "阅读").exists()
+
+
+def test_save_reading_note_keeps_traversal_title_inside_reading_dir(tmp_path):
+    module = load_save_reading_note()
+    lib = tmp_path / "bobo-nexus"
+    body_file = tmp_path / "reading_note.md"
+    body_file.write_text("# 笔记\n正文\n", encoding="utf-8")
+
+    rel_path = module.save_reading_note(
+        title="../../etc/x",
+        source="用户粘贴",
+        orig_date="",
+        tags="#阅读",
+        body_file=body_file,
+        lib=lib,
+    )
+
+    assert rel_path.as_posix().endswith("-etc-x.md")
+    assert "/" not in rel_path.name
+    assert ".." not in rel_path.name
+    target = (lib / rel_path).resolve()
+    reading_dir = (lib / "02-知识库" / "阅读").resolve()
+    assert target.is_relative_to(reading_dir)
+    assert target.read_text(encoding="utf-8") == "# 笔记\n正文\n"

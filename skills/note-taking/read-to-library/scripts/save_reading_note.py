@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import unicodedata
 from datetime import date
@@ -11,6 +12,28 @@ from pathlib import Path
 FILENAME_ILLEGAL_CHARS = set('/\\:*?"<>|')
 READING_DIR = Path("02-知识库") / "阅读"
 INBOX_PATH = Path("01-收件箱") / "inbox.md"
+URL_RE = re.compile(r"https?://[^\s)>\]\"']+")
+FEISHU_HOST_RE = re.compile(r"https?://[^/\s]*(?:feishu\.cn|larksuite\.com)/", re.IGNORECASE)
+WECHAT_HOST_RE = re.compile(r"https?://[^/\s]*(?:mp\.weixin\.qq\.com|weixin\.qq\.com)/", re.IGNORECASE)
+
+
+def select_fetch_strategy(user_input: str) -> str:
+    urls = URL_RE.findall(user_input)
+    body_candidate = URL_RE.sub("", user_input)
+    body_candidate = re.sub(r"^\s*读\s*", "", body_candidate).strip()
+
+    if len(body_candidate) >= 20:
+        return "pasted_body"
+
+    if not urls:
+        return "request_paste_body"
+
+    first_url = urls[0]
+    if WECHAT_HOST_RE.search(first_url):
+        return "request_paste_body"
+    if FEISHU_HOST_RE.search(first_url):
+        return "feishu_doc"
+    return "public_web"
 
 
 def slug(title: str, max_chars: int = 40) -> str:

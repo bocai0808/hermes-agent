@@ -1,6 +1,6 @@
 ---
 name: read-to-library
-description: "把文章正文总结成读书笔记并存入bobo-nexus阅读区."
+description: "把用户发来的文章/网页/飞书文档(链接或正文)总结成读书笔记并存入 bobo-nexus 知识库阅读区。用户说『读』某篇、或要把文章/文档沉淀、存档、入库时使用。"
 version: 1.0.0
 author: bocai
 license: MIT
@@ -20,7 +20,7 @@ metadata:
 
 用户说“读”并粘贴文章正文、博文正文、转发正文，或发来文章、网页、飞书文档链接并要求阅读、沉淀、保存、入库时使用。
 
-输入是链接也适用。`web_extract`、`feishu_doc_read`、浏览器读取和 `lark-cli` 都只是获取正文的手段；取得正文后必须继续整理并存库。
+输入是链接也适用。`web_extract`、`feishu_doc_read`、浏览器读取和 `lark-cli` 都只是获取正文的手段；取完必须继续走存库，不要停在聊天总结。
 
 ## Prerequisites
 

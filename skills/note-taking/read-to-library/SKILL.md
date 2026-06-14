@@ -1,6 +1,6 @@
 ---
 name: read-to-library
-description: "把用户说读时粘贴的文章存成读书笔记."
+description: "把文章正文总结成读书笔记并存入bobo-nexus阅读区."
 version: 1.0.0
 author: bocai
 license: MIT

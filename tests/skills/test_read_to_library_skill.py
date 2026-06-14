@@ -112,6 +112,29 @@ def test_tick_inbox_line_leaves_non_matching_line_unchanged():
     assert result == line
 
 
+def test_tick_inbox_file_prefers_source_url_over_title(tmp_path):
+    module = load_save_reading_note()
+    inbox = tmp_path / "inbox.md"
+    inbox.write_text(
+        "- [ ] 待读 用户粘贴 AI 阅读材料\n"
+        "- [ ] 待读 https://example.com/post 真正来源\n",
+        encoding="utf-8",
+    )
+
+    changed = module.tick_inbox_file(
+        inbox,
+        source="https://example.com/post",
+        title="AI 阅读材料",
+        filename="2026-06-14-AI-阅读材料.md",
+    )
+
+    assert changed is True
+    assert inbox.read_text(encoding="utf-8") == (
+        "- [ ] 待读 用户粘贴 AI 阅读材料\n"
+        "- [x] 待读 https://example.com/post 真正来源 → 已沉淀:阅读/2026-06-14-AI-阅读材料.md\n"
+    )
+
+
 def test_main_smoke_writes_note_ticks_inbox_and_prints_relative_path(tmp_path, capsys):
     module = load_save_reading_note()
     lib = tmp_path / "bobo-nexus"

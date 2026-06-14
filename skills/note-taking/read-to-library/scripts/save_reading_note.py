@@ -50,7 +50,10 @@ def tick_inbox_line(line: str, *, source: str, title: str, filename: str) -> str
     if "- [ ]" not in line:
         return line
 
-    match_values = [value for value in (source.strip(), title.strip()) if value]
+    source = source.strip()
+    title = title.strip()
+    match_values = [source] if source.startswith(("http://", "https://")) else [title]
+    match_values = [value for value in match_values if value]
     if not any(value in line for value in match_values):
         return line
 

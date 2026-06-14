@@ -1,4 +1,5 @@
 import importlib.util
+import re
 from datetime import date
 from pathlib import Path
 
@@ -12,6 +13,7 @@ SCRIPT_PATH = (
     / "scripts"
     / "save_reading_note.py"
 )
+SKILL_PATH = REPO_ROOT / "skills" / "note-taking" / "read-to-library" / "SKILL.md"
 
 
 def load_save_reading_note():
@@ -22,6 +24,18 @@ def load_save_reading_note():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def test_skill_description_targets_reading_note_ingestion():
+    text = SKILL_PATH.read_text(encoding="utf-8")
+    match = re.search(r'^description: "?(.*?)"?$', text, re.MULTILINE)
+
+    assert match is not None
+    description = match.group(1)
+    assert len(description) <= 60
+    assert description.endswith(".")
+    for phrase in ("文章正文", "读书笔记", "bobo-nexus", "阅读区"):
+        assert phrase in description
 
 
 def test_slug_normalizes_mixed_chinese_english_punctuation_and_spaces():

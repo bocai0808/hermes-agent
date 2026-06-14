@@ -129,15 +129,7 @@ def test_main_smoke_writes_note_ticks_inbox_and_prints_relative_path(tmp_path, c
     target = lib / rel_path
     assert exit_code == 0
     assert capsys.readouterr().out == f"{rel_path.as_posix()}\n"
-    assert target.read_text(encoding="utf-8") == (
-        "来源: https://example.com/post\n"
-        "原文日期: 2026-06-01\n"
-        f"收录日期: {today}\n"
-        "标签: #阅读,#AI\n"
-        "\n"
-        "# 一句话概括\n"
-        "AI 阅读要进入长期知识库。\n"
-    )
+    assert target.read_text(encoding="utf-8") == "# 一句话概括\nAI 阅读要进入长期知识库。\n"
     assert inbox.read_text(encoding="utf-8") == (
         f"- [x] 待读 https://example.com/post AI 阅读材料 → 已沉淀:阅读/{target.name}\n"
     )

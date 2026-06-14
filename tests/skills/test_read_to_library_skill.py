@@ -3,6 +3,8 @@ import re
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT_PATH = (
@@ -36,6 +38,23 @@ def test_skill_description_targets_reading_note_ingestion():
     assert description.endswith(".")
     for phrase in ("文章正文", "读书笔记", "bobo-nexus", "阅读区"):
         assert phrase in description
+
+
+@pytest.mark.parametrize(
+    ("user_input", "expected"),
+    [
+        ("读\n这是一段已经粘贴出来的文章正文，足够直接整理成读书笔记。", "pasted_body"),
+        ("读 https://example.feishu.cn/docx/AbCdEfGhiJKl", "feishu_doc"),
+        ("读 https://example.com/articles/hermes-reading", "public_web"),
+        ("读 https://mp.weixin.qq.com/s/example-wechat-post", "request_paste_body"),
+    ],
+)
+def test_select_fetch_strategy_routes_common_read_inputs(user_input, expected):
+    module = load_save_reading_note()
+
+    result = module.select_fetch_strategy(user_input)
+
+    assert result == expected
 
 
 def test_slug_normalizes_mixed_chinese_english_punctuation_and_spaces():

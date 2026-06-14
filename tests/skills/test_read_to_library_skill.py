@@ -62,6 +62,20 @@ def test_skill_requires_library_save_before_replying():
         assert phrase in text
 
 
+def test_skill_declares_owner_role_and_original_url_source():
+    text = SKILL_PATH.read_text(encoding="utf-8")
+
+    for phrase in (
+        "读+存档",
+        "归口(owner)",
+        "只读不存",
+        "通用 research",
+        "--source",
+        "原始链接 URL",
+    ):
+        assert phrase in text
+
+
 @pytest.mark.parametrize(
     ("user_input", "expected"),
     [

@@ -16,6 +16,8 @@ metadata:
 
 把用户发来的文章正文或链接中的正文整理成 bobo-nexus 读书笔记，并写入知识库的阅读区。这个技能要先尽力取得正文；只有取不到正文时，才请用户粘贴正文。
 
+本技能是“读+存档”的归口(owner)：区别于只读不存的通用 research 技能。只要用户要把一篇文章、网页或文档沉淀进知识库，就由本技能负责取正文、整理笔记和落库。
+
 ## When to Use
 
 用户说“读”并粘贴文章正文、博文正文、转发正文，或发来文章、网页、飞书文档链接并要求阅读、沉淀、保存、入库时使用。
@@ -42,7 +44,7 @@ BOBO_NEXUS_PATH=/Users/bobo/work/bobo-nexus
 4. 用 `write_file` 把整理后的笔记正文写入 `/tmp/reading_note.md`。
 5. 用 `terminal` 运行脚本：
    ```bash
-   python3 <技能目录>/scripts/save_reading_note.py --title "<标题>" --source "<URL或用户粘贴>" --orig-date "<原文日期或空>" --tags "#阅读" --body-file /tmp/reading_note.md --lib "<库根>"
+   python3 <技能目录>/scripts/save_reading_note.py --title "<标题>" --source "<原始链接 URL或用户粘贴>" --orig-date "<原文日期或空>" --tags "#阅读" --body-file /tmp/reading_note.md --lib "<库根>"
    ```
 6. 用脚本 stdout 里的相对路径回复用户：`✅ 已存入 知识库/阅读:<路径>`，并附一句话概括。
 
@@ -72,7 +74,7 @@ BOBO_NEXUS_PATH=/Users/bobo/work/bobo-nexus
 运行存盘脚本时传入：
 
 - `--title`：最终笔记标题。
-- `--source`：原文 URL；没有 URL 时传 `用户粘贴`。
+- `--source`：经链接读取时传原始链接 URL，便于按 URL 回写收件箱；没有 URL 时传 `用户粘贴`。
 - `--orig-date`：原文日期；未知时传空字符串。
 - `--tags`：至少包含 `#阅读`，可按正文主题补充标签。
 - `--body-file`：上一步写出的正文文件。

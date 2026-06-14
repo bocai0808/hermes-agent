@@ -235,6 +235,39 @@ def test_main_smoke_writes_note_ticks_inbox_and_prints_relative_path(tmp_path, c
     )
 
 
+def test_main_logs_invocation_to_agent_log(tmp_path, monkeypatch, capsys):
+    module = load_save_reading_note()
+    hermes_home = tmp_path / ".hermes"
+    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
+    lib = tmp_path / "bobo-nexus"
+    body_file = tmp_path / "reading_note.md"
+    body_file.write_text("# 一句话概括\nAI 阅读要进入长期知识库。\n", encoding="utf-8")
+
+    exit_code = module.main(
+        [
+            "--title",
+            "AI 阅读材料",
+            "--source",
+            "https://example.com/post",
+            "--orig-date",
+            "2026-06-01",
+            "--tags",
+            "#阅读,#AI",
+            "--body-file",
+            str(body_file),
+            "--lib",
+            str(lib),
+        ]
+    )
+
+    assert exit_code == 0
+    rel_path = capsys.readouterr().out.strip()
+    log_text = (hermes_home / "logs" / "agent.log").read_text(encoding="utf-8")
+    assert "read-to-library" in log_text
+    assert "save_reading_note.py" in log_text
+    assert rel_path in log_text
+
+
 def test_main_rejects_empty_body_without_writing_note(tmp_path, capsys):
     module = load_save_reading_note()
     lib = tmp_path / "bobo-nexus"

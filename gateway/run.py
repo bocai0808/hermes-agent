@@ -67,6 +67,8 @@ _AGENT_CACHE_IDLE_TTL_SECS = 3600.0  # evict agents idle for >1h
 _PLATFORM_CONNECT_TIMEOUT_SECS_DEFAULT = 30.0
 _ADAPTER_DISCONNECT_TIMEOUT_SECS_DEFAULT = 5.0
 _TELEGRAM_COMMAND_MENTION_RE = re.compile(r"(?<![\w:/])/([A-Za-z0-9][A-Za-z0-9_-]*)")
+_READ_TO_LIBRARY_TRIGGER_RE = re.compile(r"^\s*读(?:\s|[:：,，。]|$)")
+_READ_TO_LIBRARY_URL_RE = re.compile(r"https?://[^\s)>\]\"']+")
 
 _TELEGRAM_NOISY_STATUS_RE = re.compile(
     r"("  # transient/auxiliary status that should stay in logs, not Telegram chat
@@ -134,6 +136,20 @@ _GATEWAY_SECRET_PATTERNS = (
     re.compile(r"\bglpat-[A-Za-z0-9_\-]{20,}\b"),
     re.compile(r"(?i)\b(Bearer\s+)[A-Za-z0-9._\-]{20,}\b"),
 )
+
+
+def resolve_builtin_auto_skill(text: str) -> Optional[str]:
+    """Resolve built-in one-shot skill routing for high-signal user commands."""
+    stripped = str(text or "").strip()
+    if not _READ_TO_LIBRARY_TRIGGER_RE.match(stripped):
+        return None
+
+    payload = _READ_TO_LIBRARY_TRIGGER_RE.sub("", stripped, count=1).strip()
+    if not payload:
+        return None
+    if _READ_TO_LIBRARY_URL_RE.search(payload) or len(payload) >= 20:
+        return "read-to-library"
+    return None
 
 
 def _ensure_windows_gateway_venv_imports() -> None:
@@ -9361,8 +9377,19 @@ class GatewayRunner(GatewayAuthorizationMixin, GatewayKanbanWatchersMixin, Gatew
             # (single source of truth); only the reset reason needs clearing here.
             session_entry.auto_reset_reason = None
 
+        if not getattr(event, "auto_skill", None):
+            builtin_skill = resolve_builtin_auto_skill(getattr(event, "text", ""))
+            if builtin_skill:
+                event.auto_skill = builtin_skill
+                logger.info(
+                    "[Gateway] Auto-routed message to skill %s for session %s",
+                    builtin_skill,
+                    session_key,
+                )
+
         # Auto-load skill(s) for topic/channel bindings (Telegram DM Topics,
-        # Discord channel_skill_bindings).  Supports a single name or ordered list.
+        # Discord channel_skill_bindings) and built-in message routes. Supports
+        # a single name or ordered list.
         # Only inject on NEW sessions — ongoing conversations already have the
         # skill content in their conversation history from the first message.
         _auto = getattr(event, "auto_skill", None)

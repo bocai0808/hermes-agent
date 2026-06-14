@@ -170,3 +170,33 @@ def test_main_smoke_writes_note_ticks_inbox_and_prints_relative_path(tmp_path, c
     assert inbox.read_text(encoding="utf-8") == (
         f"- [x] 待读 https://example.com/post AI 阅读材料 → 已沉淀:阅读/{target.name}\n"
     )
+
+
+def test_main_rejects_empty_body_without_writing_note(tmp_path, capsys):
+    module = load_save_reading_note()
+    lib = tmp_path / "bobo-nexus"
+    body_file = tmp_path / "reading_note.md"
+    body_file.write_text("", encoding="utf-8")
+
+    exit_code = module.main(
+        [
+            "--title",
+            "空正文",
+            "--source",
+            "用户粘贴",
+            "--orig-date",
+            "",
+            "--tags",
+            "#阅读",
+            "--body-file",
+            str(body_file),
+            "--lib",
+            str(lib),
+        ]
+    )
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert captured.out == ""
+    assert "body file is empty" in captured.err
+    assert not (lib / "02-知识库" / "阅读").exists()

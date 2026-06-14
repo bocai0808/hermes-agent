@@ -97,6 +97,8 @@ def save_reading_note(
 ) -> Path:
     collected = (today or date.today()).isoformat()
     body = body_file.read_text(encoding="utf-8")
+    if not body.strip():
+        raise ValueError("body file is empty")
 
     reading_dir = lib / READING_DIR
     reading_dir.mkdir(parents=True, exist_ok=True)
@@ -120,14 +122,18 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    rel_path = save_reading_note(
-        title=args.title,
-        source=args.source,
-        orig_date=args.orig_date,
-        tags=args.tags,
-        body_file=args.body_file,
-        lib=args.lib,
-    )
+    try:
+        rel_path = save_reading_note(
+            title=args.title,
+            source=args.source,
+            orig_date=args.orig_date,
+            tags=args.tags,
+            body_file=args.body_file,
+            lib=args.lib,
+        )
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
     print(rel_path.as_posix())
     return 0
 

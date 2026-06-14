@@ -14,11 +14,30 @@ SCRIPT_PATH = (
     / "scripts"
     / "daily_report.py"
 )
+REGISTER_SCRIPT_PATH = (
+    REPO_ROOT
+    / "skills"
+    / "productivity"
+    / "daily-report"
+    / "scripts"
+    / "register_cron.py"
+)
+SKILL_PATH = REPO_ROOT / "skills" / "productivity" / "daily-report" / "SKILL.md"
 
 
 def load_daily_report():
     assert SCRIPT_PATH.exists(), f"missing script: {SCRIPT_PATH}"
     spec = importlib.util.spec_from_file_location("daily_report", SCRIPT_PATH)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_register_cron():
+    assert REGISTER_SCRIPT_PATH.exists(), f"missing script: {REGISTER_SCRIPT_PATH}"
+    spec = importlib.util.spec_from_file_location("register_cron", REGISTER_SCRIPT_PATH)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -146,3 +165,117 @@ def test_collect_context_includes_fragments_template_and_draft_path(tmp_path):
     assert "- 09:05 改了 X，修了 3 个 bug" in context
     assert "## Template" in context
     assert "# 工作日报模板" in context
+
+
+def test_skill_frontmatter_routes_daily_report_and_cron_workflows():
+    text = SKILL_PATH.read_text(encoding="utf-8")
+
+    assert "name: daily-report" in text
+    for phrase in (
+        "日报:",
+        "记:",
+        "工作日报",
+        "碎片",
+        "傍晚",
+        "cron",
+        "飞书",
+    ):
+        assert phrase in text
+
+
+def test_skill_requires_buffer_append_before_ack_and_user_only_delivery():
+    text = SKILL_PATH.read_text(encoding="utf-8")
+
+    for phrase in (
+        "daily_report.py append",
+        "追加成功后",
+        "👌",
+        "草稿只发给用户本人",
+        "严禁发到工作群",
+        "不编造",
+        "缺失留空",
+    ):
+        assert phrase in text
+
+
+def test_skill_cron_instructions_collect_template_and_save_draft():
+    text = SKILL_PATH.read_text(encoding="utf-8")
+
+    for phrase in (
+        "daily_report.py collect",
+        "DAILY_REPORT_STATUS=empty",
+        "daily_report.py save-draft",
+        "工作日报模板.md",
+        "不要把模板顶部注释写进日报",
+        "不要调用 send_message",
+    ):
+        assert phrase in text
+
+
+def test_register_cron_builds_reminder_and_draft_job_specs():
+    module = load_register_cron()
+
+    specs = module.build_job_specs(deliver="feishu")
+
+    reminder = next(spec for spec in specs if spec["name"] == "daily-report-reminder")
+    draft = next(spec for spec in specs if spec["name"] == "daily-report-draft")
+    assert reminder["schedule"] == "30 17 * * 1-5"
+    assert reminder["script"] == module.REMINDER_WRAPPER_NAME
+    assert reminder["no_agent"] is True
+    assert draft["schedule"] == "30 18 * * 1-5"
+    assert draft["script"] == module.COLLECT_WRAPPER_NAME
+    assert draft["skills"] == ["daily-report"]
+    assert draft["deliver"] == "feishu"
+    assert "save-draft" in draft["prompt"]
+
+
+def test_register_cron_installs_wrappers_under_hermes_scripts(tmp_path):
+    module = load_register_cron()
+
+    installed = module.install_wrappers(hermes_home=tmp_path)
+
+    collect = tmp_path / "scripts" / module.COLLECT_WRAPPER_NAME
+    reminder = tmp_path / "scripts" / module.REMINDER_WRAPPER_NAME
+    assert installed == [collect, reminder]
+    assert "daily-report" in collect.read_text(encoding="utf-8")
+    assert "collect" in collect.read_text(encoding="utf-8")
+    assert "今天做了啥" in reminder.read_text(encoding="utf-8")
+
+
+def test_register_cron_upserts_existing_named_jobs():
+    module = load_register_cron()
+    calls = []
+    existing = [{"id": "abc123", "name": "daily-report-draft"}]
+    specs = [
+        {
+            "name": "daily-report-draft",
+            "schedule": "30 18 * * 1-5",
+            "prompt": "draft",
+            "deliver": "feishu",
+            "skills": ["daily-report"],
+            "script": module.COLLECT_WRAPPER_NAME,
+            "no_agent": False,
+        },
+        {
+            "name": "daily-report-reminder",
+            "schedule": "30 17 * * 1-5",
+            "prompt": "reminder",
+            "deliver": "feishu",
+            "script": module.REMINDER_WRAPPER_NAME,
+            "no_agent": True,
+        },
+    ]
+
+    result = module.upsert_job_specs(
+        specs,
+        list_jobs=lambda include_disabled=True: existing,
+        create_job=lambda **kwargs: calls.append(("create", kwargs)) or {"id": "new", **kwargs},
+        update_job=lambda job_id, updates: calls.append(("update", job_id, updates)) or {"id": job_id, **updates},
+    )
+
+    assert calls[0][0:2] == ("update", "abc123")
+    assert calls[1][0] == "create"
+    assert result == [
+        {"action": "updated", "id": "abc123", "name": "daily-report-draft"},
+        {"action": "created", "id": "new", "name": "daily-report-reminder"},
+    ]

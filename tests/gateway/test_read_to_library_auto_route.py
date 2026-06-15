@@ -31,6 +31,19 @@ def test_builtin_auto_skill_routes_daily_report_fragments(text):
 @pytest.mark.parametrize(
     "text",
     [
+        "分诊:",
+        "分诊：",
+        "  分诊: 现在重跑一次",
+        "分诊：请重新生成今日清单",
+    ],
+)
+def test_builtin_auto_skill_routes_daily_triage_requests(text):
+    assert resolve_builtin_auto_skill(text) == "daily-triage"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
         "",
         "读",
         "读一下这个功能怎么写",
@@ -40,6 +53,8 @@ def test_builtin_auto_skill_routes_daily_report_fragments(text):
         "日报：   ",
         "记:",
         "记录一下这个想法",
+        "分诊",
+        "请分诊一下",
     ],
 )
 def test_builtin_auto_skill_ignores_non_library_read_requests(text):

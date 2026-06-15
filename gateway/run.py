@@ -67,6 +67,7 @@ _AGENT_CACHE_IDLE_TTL_SECS = 3600.0  # evict agents idle for >1h
 _PLATFORM_CONNECT_TIMEOUT_SECS_DEFAULT = 30.0
 _ADAPTER_DISCONNECT_TIMEOUT_SECS_DEFAULT = 5.0
 _TELEGRAM_COMMAND_MENTION_RE = re.compile(r"(?<![\w:/])/([A-Za-z0-9][A-Za-z0-9_-]*)")
+_DAILY_TRIAGE_TRIGGER_RE = re.compile(r"^\s*分诊\s*[:：](?:\s*.*)?$", re.DOTALL)
 _DAILY_REPORT_TRIGGER_RE = re.compile(r"^\s*(?:日报|记)\s*[:：]\s*(?P<payload>.+)$", re.DOTALL)
 _READ_TO_LIBRARY_TRIGGER_RE = re.compile(r"^\s*读(?:\s|[:：,，。]|$)")
 _READ_TO_LIBRARY_URL_RE = re.compile(r"https?://[^\s)>\]\"']+")
@@ -142,6 +143,9 @@ _GATEWAY_SECRET_PATTERNS = (
 def resolve_builtin_auto_skill(text: str) -> Optional[str]:
     """Resolve built-in one-shot skill routing for high-signal user commands."""
     stripped = str(text or "").strip()
+    if _DAILY_TRIAGE_TRIGGER_RE.match(stripped):
+        return "daily-triage"
+
     daily_match = _DAILY_REPORT_TRIGGER_RE.match(stripped)
     if daily_match and daily_match.group("payload").strip():
         return "daily-report"

@@ -20,6 +20,15 @@ WRITE_TRIAGE_SCRIPT_PATH = (
     / "scripts"
     / "write_triage.py"
 )
+REGISTER_TRIAGE_CRON_SCRIPT_PATH = (
+    REPO_ROOT
+    / "skills"
+    / "productivity"
+    / "daily-triage"
+    / "scripts"
+    / "register_cron.py"
+)
+DAILY_TRIAGE_SKILL_PATH = REPO_ROOT / "skills" / "productivity" / "daily-triage" / "SKILL.md"
 
 
 def load_read_inbox():
@@ -35,6 +44,16 @@ def load_read_inbox():
 def load_write_triage():
     assert WRITE_TRIAGE_SCRIPT_PATH.exists(), f"missing script: {WRITE_TRIAGE_SCRIPT_PATH}"
     spec = importlib.util.spec_from_file_location("daily_triage_write_triage", WRITE_TRIAGE_SCRIPT_PATH)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_register_triage_cron():
+    assert REGISTER_TRIAGE_CRON_SCRIPT_PATH.exists(), f"missing script: {REGISTER_TRIAGE_CRON_SCRIPT_PATH}"
+    spec = importlib.util.spec_from_file_location("daily_triage_register_cron", REGISTER_TRIAGE_CRON_SCRIPT_PATH)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -252,3 +271,74 @@ def test_write_triage_file_exits_before_writing_when_validation_fails(tmp_path):
         raise AssertionError("expected validation failure")
 
     assert not (tmp_path / "05-分诊" / "2026-06-15.md").exists()
+
+
+def test_skill_frontmatter_and_prompt_describe_daily_triage_workflow():
+    text = DAILY_TRIAGE_SKILL_PATH.read_text(encoding="utf-8")
+
+    assert "name: daily-triage" in text
+    for phrase in (
+        "分诊:",
+        "每日分诊",
+        "01-收件箱/inbox.md",
+        "03-模板库/分诊清单模板.md",
+        "05-分诊",
+        "read_inbox.py",
+        "write_triage.py",
+        "/tmp/triage.json",
+        "今日三件事",
+        "待 Claude",
+        "可自办",
+        "不要修改 inbox",
+        "CHECK: FAIL",
+        "只推清单,不替用户执行",
+    ):
+        assert phrase in text
+
+
+def test_register_daily_triage_cron_builds_0700_feishu_job_spec():
+    module = load_register_triage_cron()
+
+    specs = module.build_job_specs(deliver="feishu")
+
+    assert specs == [
+        {
+            "name": "daily-triage",
+            "schedule": "0 7 * * *",
+            "prompt": module.DEFAULT_PROMPT,
+            "deliver": "feishu",
+            "skills": ["daily-triage"],
+            "script": None,
+            "no_agent": False,
+        }
+    ]
+
+
+def test_register_daily_triage_cron_upserts_existing_named_job():
+    module = load_register_triage_cron()
+    calls = []
+    existing = [{"id": "triage123", "name": "daily-triage"}]
+
+    result = module.upsert_job_specs(
+        module.build_job_specs(deliver="feishu"),
+        list_jobs=lambda include_disabled=True: existing,
+        create_job=lambda **kwargs: calls.append(("create", kwargs)) or {"id": "new", **kwargs},
+        update_job=lambda job_id, updates: calls.append(("update", job_id, updates)) or {"id": job_id, **updates},
+    )
+
+    assert calls == [
+        (
+            "update",
+            "triage123",
+            {
+                "prompt": module.DEFAULT_PROMPT,
+                "schedule": "0 7 * * *",
+                "name": "daily-triage",
+                "deliver": "feishu",
+                "skills": ["daily-triage"],
+                "script": None,
+                "no_agent": False,
+            },
+        )
+    ]
+    assert result == [{"action": "updated", "id": "triage123", "name": "daily-triage"}]

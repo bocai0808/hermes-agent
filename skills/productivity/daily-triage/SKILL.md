@@ -49,7 +49,7 @@ metadata:
    ```bash
    python3 "$SKILL_DIR/scripts/read_inbox.py" --lib "<库根>"
    ```
-   stdout 是 JSON 数组；stderr 会有 `COUNT=N`。如果数组为空，回复 `今日收件箱为空,无需分诊`，不要生成空文件。
+   stdout 是 JSON 数组；stderr 会有 `COUNT=N`。如果数组为空，inbox 为空也必须回复 `今日收件箱为空,无需分诊`，不要生成空文件，不要回复 [SILENT]。
 3. 用 read_file 读取 `<库根>/03-模板库/分诊清单模板.md`，这是格式单一事实来源。
 4. 对每条未勾项生成分诊 JSON。每项必须保留脚本返回的 `raw`，并补齐：
    - `category`: 只能是 `公司` / `副业` / `阅读` / `生活` / `学习` / `其它`
@@ -98,6 +98,8 @@ metadata:
 - 一句话统计：共 N 条 / M 条待 Claude / K 条可自办
 
 失败时回复脚本输出的 `CHECK: FAIL` 或 `ERROR`。只推清单,不替用户执行。
+
+cron 场景也一样：即使 inbox 为空也必须回复用户可见文字，不要回复 [SILENT]。
 
 ## Setup
 

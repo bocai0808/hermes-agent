@@ -8,7 +8,10 @@ from typing import Callable, Iterable
 
 DEFAULT_SCHEDULE = "0 7 * * *"
 DEFAULT_DELIVER = "feishu"
-DEFAULT_PROMPT = "执行每日分诊：读取 bobo-nexus 收件箱未完成项，生成今日清单，并回复今日三件事、路径和统计。"
+DEFAULT_PROMPT = (
+    "执行每日分诊：读取 bobo-nexus 收件箱未完成项，生成今日清单，并回复今日三件事、路径和统计。"
+    "inbox 为空也必须回复「今日收件箱为空,无需分诊」，不要回复 [SILENT]。"
+)
 
 
 def build_job_specs(

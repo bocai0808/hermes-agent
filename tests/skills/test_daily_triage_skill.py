@@ -291,6 +291,8 @@ def test_skill_frontmatter_and_prompt_describe_daily_triage_workflow():
         "可自办",
         "不要修改 inbox",
         "CHECK: FAIL",
+        "inbox 为空也必须回复",
+        "不要回复 [SILENT]",
         "只推清单,不替用户执行",
     ):
         assert phrase in text
@@ -301,6 +303,8 @@ def test_register_daily_triage_cron_builds_0700_feishu_job_spec():
 
     specs = module.build_job_specs(deliver="feishu")
 
+    assert "inbox 为空也必须回复" in module.DEFAULT_PROMPT
+    assert "不要回复 [SILENT]" in module.DEFAULT_PROMPT
     assert specs == [
         {
             "name": "daily-triage",
